@@ -1,0 +1,164 @@
+-- =========================
+-- DeSync | Extreme Lag (AUE)
+-- =========================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local LP = Players.LocalPlayer
+
+-- ===== VARIABLES =====
+local LagEnabled = false
+local lagConnection
+
+-- ===== SAFE CHARACTER =====
+local function safeChar()
+    return LP.Character or LP.CharacterAdded:Wait()
+end
+
+-- ===== LAG FUNCTION =====
+local function enableLag()
+    if lagConnection then return end
+    lagConnection = RunService.RenderStepped:Connect(function()
+        if not LagEnabled then return end
+        pcall(function()
+            local char = safeChar()
+            local root = char:FindFirstChild("HumanoidRootPart")
+            local humanoid = char:FindFirstChild("Humanoid")
+            local cam = Workspace.CurrentCamera
+
+            if root then
+                if humanoid then
+                    humanoid.WalkSpeed = 0
+                    humanoid.JumpPower = 0
+                end
+                root.Velocity = Vector3.new(0,0,0)
+            end
+
+            -- ULTRA HEAVY CPU LOOP (nested for max lag)
+            for i = 1, 5000 do
+                for j = 1, 1000 do
+                    local _ = math.sin(i*j) * math.random()
+                end
+            end
+
+            -- INSANE CAMERA SHAKE
+            if cam then
+                local t = tick()
+                cam.CFrame = cam.CFrame 
+                    * CFrame.new(
+                        math.sin(t*100)*500,
+                        math.cos(t*100)*500,
+                        math.random(-500,500)
+                    )
+                    * CFrame.Angles(
+                        math.rad(math.random(-500,500)),
+                        math.rad(math.random(-500,500)),
+                        0
+                    )
+            end
+
+            -- SPAWN MASSIVE PARTS WITH PHYSICS
+            if root then
+                for i = 1, 200 do
+                    local p = Instance.new("Part")
+                    p.Size = Vector3.new(6,6,6)
+                    p.Anchored = false
+                    p.CanCollide = true
+                    p.Position = root.Position + Vector3.new(
+                        math.random(-50,50),
+                        math.random(5,60),
+                        math.random(-50,50)
+                    )
+                    p.Velocity = Vector3.new(
+                        math.random(-1000,1000),
+                        math.random(500,1000),
+                        math.random(-1000,1000)
+                    )
+                    p.RotVelocity = Vector3.new(
+                        math.random(-500,500),
+                        math.random(-500,500),
+                        math.random(-500,500)
+                    )
+                    p.Parent = Workspace
+
+                    task.delay(0.5, function()
+                        if p then p:Destroy() end
+                    end)
+                end
+            end
+
+            -- UPDATE GUI FOR EXTRA LAG
+            if mainButton then
+                mainButton.Text = "DeSync: "..math.random(1,9999)
+                mainButton.Size = UDim2.new(0, 140+math.random(-20,20), 0, 60+math.random(-20,20))
+            end
+        end)
+    end)
+end
+
+-- ===== GUI SETUP =====
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "DeSyncGUI"
+screenGui.Parent = LP:WaitForChild("PlayerGui")
+
+-- DEYSNC BUTTON (left side)
+local mainButton = Instance.new("TextButton")
+mainButton.Size = UDim2.new(0, 140, 0, 60)
+mainButton.Position = UDim2.new(0, 10, 0.5, -30)
+mainButton.Text = "DeSync"
+mainButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+mainButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+mainButton.TextScaled = true
+mainButton.Parent = screenGui
+
+-- DRAGGING SUPPORT
+local dragging
+local dragInput
+local dragStart
+local startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    mainButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+                                    startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+mainButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainButton.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+mainButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if dragging and dragInput then
+        update(dragInput)
+    end
+end)
+
+-- TOGGLE LAG ON CLICK
+mainButton.MouseButton1Click:Connect(function()
+    LagEnabled = not LagEnabled
+    if LagEnabled then
+        enableLag()
+        mainButton.Text = "DeSync: ON"
+        mainButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+    else
+        mainButton.Text = "DeSync: OFF"
+        mainButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    end
+end)
